@@ -117,26 +117,37 @@ contract VerifyAll is Script {
         }
     }
 
-    function _locateArtifact(string memory contractName) internal returns (string memory) {
-        string memory root = vm.projectRoot();
-        string memory defaultPath = string.concat(root, "/out/", contractName, ".sol/", contractName, ".json");
+    function _locateArtifact(string memory contractName)
+        internal returns (string memory)
+    {
+        string memory outPath = string.concat(vm.projectRoot(), "/out");
 
-        try vm.readFile(defaultPath) returns (string memory) {
+        string memory defaultPath = string.concat(
+            outPath, "/", contractName, ".sol/", contractName, ".json"
+        );
+
+        if (vm.exists(defaultPath)) {
             return defaultPath;
-        } catch {
-            string[] memory inputs = new string[](3);
-            inputs[0] = "bash";
-            inputs[1] = "-c";
-            inputs[2] = string.concat(
-                "find '",
-                root,
-                "/out' -name '",
-                contractName,
-                ".json' -not -path '*/build-info/*' -print -quit | tr -d '\\n'"
-            );
-            FfiResult memory f = tempVm(address(vm)).tryFfi(inputs);
-            return string(f.stdout);
         }
+
+        Vm.DirEntry[] memory entries = vm.readDir(outPath);
+
+        for (uint256 i = 0; i < entries.length; i++) {
+            if (!entries[i].isDir) continue;
+
+            string memory candidate = string.concat(
+                entries[i].path,
+                "/",
+                contractName,
+                ".json"
+            );
+
+            if (vm.exists(candidate)) {
+                return candidate;
+            }
+        }
+
+        revert(string.concat("Artifact not found: ", contractName));
     }
 
     /// @dev Tries typed cheatcode first; falls back to generic parseJson + string decode.
