@@ -105,7 +105,7 @@ contract StakingOracle {
      * @dev Creates a new OracleNode struct and adds the sender to the nodeAddresses array.
      *      Requires minimum stake amount and prevents duplicate registrations.
      */
-    function registerNode(uint256 amount) public { 
+    function registerNode(uint256 amount) public {
         if (amount < MINIMUM_STAKE) revert InsufficientStake();
         if (nodes[msg.sender].active) revert NodeAlreadyRegistered();
 
@@ -132,7 +132,7 @@ contract StakingOracle {
      *      This creates a chain of finalized buckets, ensuring all past reports are accountable.
      * @param price The new price value to report
      */
-    function reportPrice(uint256 price) public onlyNode { 
+    function reportPrice(uint256 price) public onlyNode {
         if (price == 0) revert InvalidPrice();
         if (getEffectiveStake(msg.sender) < MINIMUM_STAKE) revert InsufficientStake();
 
@@ -154,7 +154,7 @@ contract StakingOracle {
      * @notice Allows active and inactive nodes to claim accumulated ORA token rewards
      * @dev Calculates rewards based on time elapsed since last claim.
      */
-    function claimReward() public { 
+    function claimReward() public {
         OracleNode storage node = nodes[msg.sender];
         uint256 delta = node.reportCount - node.claimedReportCount;
         if (delta == 0) revert NoRewardsAvailable();
@@ -167,7 +167,7 @@ contract StakingOracle {
     /**
      * @notice Allows a registered node to increase its ORA token stake
      */
-    function addStake(uint256 amount) public onlyNode { 
+    function addStake(uint256 amount) public onlyNode {
         if (amount == 0) revert InsufficientStake();
 
         bool success = oracleToken.transferFrom(msg.sender, address(this), amount);
@@ -182,7 +182,7 @@ contract StakingOracle {
      * @dev Anyone who uses the oracle's price feed can call this function to record the median price for a bucket.
      * @param bucketNumber The bucket number to finalize
      */
-    function recordBucketMedian(uint256 bucketNumber) public { 
+    function recordBucketMedian(uint256 bucketNumber) public {
         BlockBucket storage bucket = blockBuckets[bucketNumber];
         if (bucket.medianPrice != 0) revert BucketMedianAlreadyRecorded();
         if (bucketNumber >= getCurrentBucketNumber()) revert OnlyPastBucketsAllowed();
@@ -202,35 +202,36 @@ contract StakingOracle {
      * @param nodeAddressesIndex The index of the node to slash in the nodeAddresses array
      */
     function slashNode(address nodeToSlash, uint256 bucketNumber, uint256 reportIndex, uint256 nodeAddressesIndex)
-        public { 
-            if (!nodes[nodeToSlash].active) revert NodeNotRegistered();
-            if (getCurrentBucketNumber() == bucketNumber) revert OnlyPastBucketsAllowed();
-            BlockBucket storage bucket = blockBuckets[bucketNumber];
-            if (bucket.medianPrice == 0) revert MedianNotRecorded();
-            if (bucket.slashedOffenses[nodeToSlash]) revert NodeAlreadySlashed();
-            if (reportIndex >= bucket.reporters.length) revert IndexOutOfBounds();
-            if (nodeToSlash != bucket.reporters[reportIndex]) revert NodeNotAtGivenIndex();
-            uint256 reportedPrice = bucket.prices[reportIndex];
-            if (reportedPrice == 0) revert NodeDidNotReport();
-            if (!_checkPriceDeviated(reportedPrice, bucket.medianPrice)) revert NotDeviated();
-            bucket.slashedOffenses[nodeToSlash] = true;
-            OracleNode storage node = nodes[nodeToSlash];
-            // Slash the node
-            uint256 actualPenalty = MISREPORT_PENALTY > node.stakedAmount ? node.stakedAmount : MISREPORT_PENALTY;
-            node.stakedAmount -= actualPenalty;
+        public
+    {
+        if (!nodes[nodeToSlash].active) revert NodeNotRegistered();
+        if (getCurrentBucketNumber() == bucketNumber) revert OnlyPastBucketsAllowed();
+        BlockBucket storage bucket = blockBuckets[bucketNumber];
+        if (bucket.medianPrice == 0) revert MedianNotRecorded();
+        if (bucket.slashedOffenses[nodeToSlash]) revert NodeAlreadySlashed();
+        if (reportIndex >= bucket.reporters.length) revert IndexOutOfBounds();
+        if (nodeToSlash != bucket.reporters[reportIndex]) revert NodeNotAtGivenIndex();
+        uint256 reportedPrice = bucket.prices[reportIndex];
+        if (reportedPrice == 0) revert NodeDidNotReport();
+        if (!_checkPriceDeviated(reportedPrice, bucket.medianPrice)) revert NotDeviated();
+        bucket.slashedOffenses[nodeToSlash] = true;
+        OracleNode storage node = nodes[nodeToSlash];
+        // Slash the node
+        uint256 actualPenalty = MISREPORT_PENALTY > node.stakedAmount ? node.stakedAmount : MISREPORT_PENALTY;
+        node.stakedAmount -= actualPenalty;
 
-            if (node.stakedAmount == 0) {
-                _removeNode(nodeToSlash, nodeAddressesIndex);
-                emit NodeExited(nodeToSlash, 0);
-            }
-
-            uint256 reward = (actualPenalty * SLASHER_REWARD_PERCENTAGE) / 100;
-
-            bool rewardSent = oracleToken.transfer(msg.sender, reward);
-            if (!rewardSent) revert TransferFailed();
-
-            emit NodeSlashed(nodeToSlash, actualPenalty);
+        if (node.stakedAmount == 0) {
+            _removeNode(nodeToSlash, nodeAddressesIndex);
+            emit NodeExited(nodeToSlash, 0);
         }
+
+        uint256 reward = (actualPenalty * SLASHER_REWARD_PERCENTAGE) / 100;
+
+        bool rewardSent = oracleToken.transfer(msg.sender, reward);
+        if (!rewardSent) revert TransferFailed();
+
+        emit NodeSlashed(nodeToSlash, actualPenalty);
+    }
 
     /**
      * @notice Allows a registered node to exit the system and withdraw their stake
@@ -239,7 +240,7 @@ contract StakingOracle {
      *      node has been slashed if it reported a bad price before allowing it to exit.
      * @param index The index of the node to remove in nodeAddresses
      */
-    function exitNode(uint256 index) public onlyNode { 
+    function exitNode(uint256 index) public onlyNode {
         OracleNode storage node = nodes[msg.sender];
         if (node.lastReportedBucket + WAITING_PERIOD > getCurrentBucketNumber()) revert WaitingPeriodNotOver();
         // Get effective stake before removing node (since getEffectiveStake returns 0 for inactive nodes)
@@ -270,7 +271,7 @@ contract StakingOracle {
      * @notice Returns the list of registered oracle node addresses
      * @return Array of registered oracle node addresses
      */
-    function getNodeAddresses() public view returns (address[] memory) { 
+    function getNodeAddresses() public view returns (address[] memory) {
         return nodeAddresses;
     }
 
@@ -279,7 +280,7 @@ contract StakingOracle {
      * @dev Requires that the median for the bucket be recorded via recordBucketMedian
      * @return The median price for the last finalized bucket
      */
-    function getLatestPrice() public view returns (uint256) { 
+    function getLatestPrice() public view returns (uint256) {
         BlockBucket storage bucket = blockBuckets[getCurrentBucketNumber() - 1];
         if (bucket.medianPrice == 0) revert MedianNotRecorded();
         return bucket.medianPrice;
@@ -290,7 +291,7 @@ contract StakingOracle {
      * @param bucketNumber The bucket number to read the median price from
      * @return The median price stored for the bucket
      */
-    function getPastPrice(uint256 bucketNumber) public view returns (uint256) { 
+    function getPastPrice(uint256 bucketNumber) public view returns (uint256) {
         BlockBucket storage bucket = blockBuckets[bucketNumber];
         if (bucket.medianPrice == 0) revert MedianNotRecorded();
         return bucket.medianPrice;
@@ -307,7 +308,7 @@ contract StakingOracle {
         public
         view
         returns (uint256 price, bool slashed)
-    { 
+    {
         BlockBucket storage bucket = blockBuckets[bucketNumber];
         for (uint256 i = 0; i < bucket.reporters.length; i++) {
             if (bucket.reporters[i] == nodeAddress) {
@@ -322,7 +323,7 @@ contract StakingOracle {
      * @notice Returns the effective stake accounting for inactivity penalties via missed buckets
      * @dev Effective stake = stakedAmount - (missedBuckets * INACTIVITY_PENALTY), floored at 0
      */
-    function getEffectiveStake(address nodeAddress) public view returns (uint256) { 
+    function getEffectiveStake(address nodeAddress) public view returns (uint256) {
         OracleNode memory n = nodes[nodeAddress];
         if (!n.active) return 0;
         uint256 currentBucket = getCurrentBucketNumber();
@@ -347,7 +348,7 @@ contract StakingOracle {
      * @param bucketNumber The bucket number to get the outliers from
      * @return Array of node addresses considered outliers
      */
-    function getOutlierNodes(uint256 bucketNumber) public view returns (address[] memory) { 
+    function getOutlierNodes(uint256 bucketNumber) public view returns (address[] memory) {
         BlockBucket storage bucket = blockBuckets[bucketNumber];
         if (bucket.medianPrice == 0) revert MedianNotRecorded();
 
@@ -383,11 +384,13 @@ contract StakingOracle {
      * @param index The index of the node to remove
      */
     function _removeNode(address nodeAddress, uint256 index) internal {
-        if (index >= nodeAddresses.length)
+        if (index >= nodeAddresses.length) {
             revert IndexOutOfBounds();
+        }
 
-        if (nodeAddresses[index] != nodeAddress)
+        if (nodeAddresses[index] != nodeAddress) {
             revert NodeNotAtGivenIndex();
+        }
 
         if (index != nodeAddresses.length - 1) {
             nodeAddresses[index] = nodeAddresses[nodeAddresses.length - 1];
@@ -404,7 +407,7 @@ contract StakingOracle {
      * @param medianPrice The average price of the bucket
      * @return True if the price deviation is greater than the threshold, false otherwise
      */
-    function _checkPriceDeviated(uint256 reportedPrice, uint256 medianPrice) internal pure returns (bool) { 
+    function _checkPriceDeviated(uint256 reportedPrice, uint256 medianPrice) internal pure returns (bool) {
         uint256 deviation = reportedPrice > medianPrice ? reportedPrice - medianPrice : medianPrice - reportedPrice;
         uint256 deviationBps = (deviation * 10_000) / medianPrice;
         return deviationBps > MAX_DEVIATION_BPS;

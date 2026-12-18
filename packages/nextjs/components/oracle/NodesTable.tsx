@@ -46,7 +46,7 @@ const SlashAllButton = ({ selectedBucket }: { selectedBucket: bigint }) => {
   }) as { data: string[] | undefined };
 
   const [unslashed, setUnslashed] = React.useState<string[]>([]);
-
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const { data: priceEvents } = useScaffoldEventHistory({
     contractName: "StakingOracle",
     eventName: "PriceReported",
@@ -183,11 +183,13 @@ export const NodesTable = ({
   const [animateKey, setAnimateKey] = useState(0);
   const [entering, setEntering] = useState(true);
   const lastCurrentBucketRef = useRef<bigint | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const { data: registeredEvents, isLoading: isLoadingRegistered } = useScaffoldEventHistory({
     contractName: "StakingOracle",
     eventName: "NodeRegistered",
     watch: true,
   });
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const { data: exitedEvents, isLoading: isLoadingExited } = useScaffoldEventHistory({
     contractName: "StakingOracle",
     eventName: "NodeExited",

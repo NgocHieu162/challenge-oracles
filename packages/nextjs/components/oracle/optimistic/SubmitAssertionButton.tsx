@@ -45,7 +45,7 @@ const SubmitAssertionModal = ({ isOpen, onClose }: SubmitAssertionModalProps) =>
   const handleRandomQuestion = () => {
     setDescription(getRandomQuestion());
   };
-
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (durationInMinutes.length > 0 && Number(durationInMinutes) < MINIMUM_ASSERTION_WINDOW) {

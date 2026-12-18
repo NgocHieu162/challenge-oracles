@@ -2,6 +2,7 @@ import TooltipInfo from "~~/components/TooltipInfo";
 import { useScaffoldEventHistory } from "~~/hooks/scaffold-eth";
 
 export const TotalSlashedWidget = () => {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const { data: slashedEvents, isLoading } = useScaffoldEventHistory({
     contractName: "StakingOracle",
     eventName: "NodeSlashed",

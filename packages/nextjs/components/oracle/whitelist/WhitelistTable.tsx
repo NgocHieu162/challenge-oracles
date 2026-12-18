@@ -30,12 +30,13 @@ const NoNodesRow = () => {
 };
 
 export const WhitelistTable = () => {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const { data: oraclesAdded, isLoading: isLoadingOraclesAdded } = useScaffoldEventHistory({
     contractName: "WhitelistOracle",
     eventName: "OracleAdded",
     watch: true,
   });
-
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const { data: oraclesRemoved, isLoading: isLoadingOraclesRemoved } = useScaffoldEventHistory({
     contractName: "WhitelistOracle",
     eventName: "OracleRemoved",

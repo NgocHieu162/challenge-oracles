@@ -117,14 +117,10 @@ contract VerifyAll is Script {
         }
     }
 
-    function _locateArtifact(string memory contractName)
-        internal returns (string memory)
-    {
+    function _locateArtifact(string memory contractName) internal returns (string memory) {
         string memory outPath = string.concat(vm.projectRoot(), "/out");
 
-        string memory defaultPath = string.concat(
-            outPath, "/", contractName, ".sol/", contractName, ".json"
-        );
+        string memory defaultPath = string.concat(outPath, "/", contractName, ".sol/", contractName, ".json");
 
         if (vm.exists(defaultPath)) {
             return defaultPath;
@@ -135,12 +131,7 @@ contract VerifyAll is Script {
         for (uint256 i = 0; i < entries.length; i++) {
             if (!entries[i].isDir) continue;
 
-            string memory candidate = string.concat(
-                entries[i].path,
-                "/",
-                contractName,
-                ".json"
-            );
+            string memory candidate = string.concat(entries[i].path, "/", contractName, ".json");
 
             if (vm.exists(candidate)) {
                 return candidate;

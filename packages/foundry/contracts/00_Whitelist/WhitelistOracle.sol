@@ -60,7 +60,7 @@ contract WhitelistOracle {
      * @dev Creates a new SimpleOracle instance and adds it to the oracles array.
      * @param _owner The address that will own the newly created oracle and can update its price
      */
-    function addOracle(address _owner) public onlyOwner { 
+    function addOracle(address _owner) public onlyOwner {
         SimpleOracle newOracle = new SimpleOracle(_owner);
         address oracleAddress = address(newOracle);
 
@@ -74,7 +74,7 @@ contract WhitelistOracle {
      *      Reverts with IndexOutOfBounds, if the provided index is >= oracles.length.
      * @param index The index of the oracle to remove from the oracles array
      */
-    function removeOracle(uint256 index) public onlyOwner { 
+    function removeOracle(uint256 index) public onlyOwner {
         if (index >= oracles.length) revert IndexOutOfBounds();
 
         address oracleAddress = address(oracles[index]);
@@ -94,7 +94,7 @@ contract WhitelistOracle {
      *      of remaining valid prices. Uses StatisticsUtils for sorting and median calculation.
      * @return The median price from all active oracles
      */
-    function getPrice() public view returns (uint256) { 
+    function getPrice() public view returns (uint256) {
         if (oracles.length == 0) revert NoOraclesAvailable();
 
         // Collect prices and timestamps from all oracles
@@ -127,7 +127,7 @@ contract WhitelistOracle {
      *      for gas optimization.
      * @return An array of addresses representing the currently active oracle contracts
      */
-    function getActiveOracleNodes() public view returns (address[] memory) { 
+    function getActiveOracleNodes() public view returns (address[] memory) {
         address[] memory tempNodes = new address[](oracles.length);
         uint256 count = 0;
 
